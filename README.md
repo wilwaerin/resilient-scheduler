@@ -1,22 +1,27 @@
 # Resilient Scheduler
 
-A deterministic, single-threaded C++20 simulator for scheduling jobs across workers with different memory capacities. It compares how scheduling decisions and worker failures affect waiting time, deadline misses and total completion time.
+A deterministic **C++20** simulator for comparing scheduling policies when workers have limited memory and can fail mid-job. A single simulation loop models multiple workers, so the same inputs can be replayed without variation from operating system thread scheduling.
 
-**Private coursework copy** · Newcastle University · CSC8501  
-Keep this repository private pending permission to share assessed work and supplied datasets. See the [AI assistance declaration](AI_USE.md) for development and review details.
+**[Explore 48 runs](docs/comparison.csv) · [Run locally](#build-and-run) · [Read the technical guide](docs/guide.md)**
 
 ## What happens when a worker fails?
 
-The simulator can either resume a job from its remaining work or restart it from the beginning. In the supplied [failure recovery scenario](data/assessment/05_failure_recovery), FIFO completed all 16 jobs in both modes, but restarting caused nine deadline misses.
+A job can either **resume** from its last progress point or **restart** from the beginning. In the [failure recovery workload](data/assessment/05_failure_recovery), FIFO finished all 16 jobs in both modes. Restarting increased the makespan from 33 to 37 ticks and caused nine missed deadlines.
 
-| Policy | Recovery | Makespan (ticks) | Mean waiting (ticks) | Missed deadlines |
-| --- | --- | ---: | ---: | ---: |
-| FIFO | Resume | 33 | 11.7500 | 0 |
-| FIFO | Restart | 37 | 15.1250 | 9 |
-| Round Robin (q = 2) | Resume | 36 | 15.1250 | 5 |
-| Round Robin (q = 2) | Restart | 36 | 15.1250 | 5 |
+![Deadline misses for resume and restart respectively. FIFO 0 and 9, SJF 3 and 3, Round Robin 5 and 5, Priority 3 and 5.](docs/recovery.png)
 
-These results describe one workload. [Compare all 48 runs](docs/comparison.csv) across six workloads, four policies and two recovery modes.
+| Scheduling policy | Resume / restart makespan (ticks) | Resume / restart mean wait (ticks) |
+| --- | ---: | ---: |
+| FIFO | 33 / 37 | 11.7500 / 15.1250 |
+| Shortest Job First | 45 / 46 | 10.0625 / 10.8750 |
+| Round Robin (q = 2) | 36 / 36 | 15.1250 / 15.1250 |
+| Priority | 34 / 36 | 10.4375 / 11.5625 |
+
+The policy with the shortest average wait did not finish first. With resume enabled, SJF averaged 10.0625 ticks of waiting but took 45 ticks to finish. FIFO averaged 11.75 ticks and finished in 33. The choice depends on which metric matters for a given workload.
+
+## Experiment design
+
+Six workloads × four policies × two recovery modes give 48 configurations. The simulator reads workers, jobs and failure events from CSV, validates memory requirements, then records per-tick transitions and final metrics. The [120-job stress workload](data/stress/01_bursts_memory_failures) combines burst arrivals, memory constraints and failures.
 
 ## Build and run
 
@@ -60,4 +65,8 @@ After the command-line Windows build, run in PowerShell:
 
 For a Visual Studio build, substitute the actual executable path. Generated output under `results/` is ignored by Git. See the [technical guide](docs/guide.md) for input formats, tie-breaking, recovery semantics, metrics and limitations.
 
-This copy targets v143 instead of the submission's v145. The original C++ sources are unchanged. The submission report and raw experiment logs are omitted. The comparison table retains the measured values without local output paths.
+## Project credits
+
+**Berkay Mustafaoğlu** · MSc Computer Game Engineering, Newcastle University · CSC8501
+
+The five assessment workloads were supplied for the module. The stress workload was designed for this project. The [development disclosure](AI_USE.md) describes AI assistance, implementation decisions and verification.
